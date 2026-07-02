@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Quantum Leap — Slack Bot · 30-60-90 Journey</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{
+    --ql:#611f69; --ql2:#8b3f96; --qlgrad:linear-gradient(135deg,#611f69,#8b3f96);
+    --slack-bg:#ffffff; --slack-side:#3f0e40; --slack-side-hover:#4d2b52;
+    --ink:#1d1c1d; --ink-soft:#616061; --muted:#868686; --border:#e2e2e3;
+    --green:#2eb67d; --blue:#1264a3; --yellow:#ecb22e; --red:#e01e5a;
+    --bg:#0e1522;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:#fff;min-height:100vh;overflow:hidden;}
+  .wrap{position:fixed;inset:0;display:flex;flex-direction:column;}
+  .head{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;flex-shrink:0;}
+  .head .brand{display:flex;align-items:center;gap:11px;}
+  .head .logo{width:34px;height:34px;border-radius:9px;background:var(--qlgrad);display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .head h1{font-size:16px;font-weight:800;}
+  .head .sub{font-size:11px;color:#9fb0c9;font-weight:600;}
+  .head .controls{display:flex;align-items:center;gap:9px;}
+  .head button{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2);padding:7px 14px;border-radius:8px;font-weight:700;font-size:12px;cursor:pointer;}
+  .head button:hover{background:rgba(255,255,255,.2);}
+  .head button.mode.active{background:#8b3f96;border-color:#8b3f96;}
+  .head button.glow{box-shadow:0 0 0 3px rgba(46,182,125,.4);animation:pulseG 1.1s infinite;}
+  @keyframes pulseG{0%,100%{box-shadow:0 0 0 3px rgba(46,182,125,.35);}50%{box-shadow:0 0 0 6px rgba(46,182,125,.15);}}
+  .head .speed{font-size:11px;color:#9fb0c9;font-weight:600;display:flex;align-items:center;gap:6px;}
+
+  .stage{flex:1;display:flex;align-items:center;justify-content:center;gap:24px;padding:0 24px 18px;}
+
+  /* Slack window */
+  .slack{width:min(880px,64vw);height:min(82vh,760px);background:#fff;border-radius:12px;overflow:hidden;display:flex;box-shadow:0 20px 60px rgba(0,0,0,.4);}
+  .sidebar{width:190px;background:var(--slack-side);color:#cfc3d1;flex-shrink:0;padding:12px 0;font-size:13px;}
+  .sidebar .ws{padding:6px 16px 12px;font-weight:800;color:#fff;font-size:15px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:8px;display:flex;align-items:center;gap:7px;}
+  .sidebar .sec{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#b6a8b9;padding:8px 16px 4px;font-weight:700;}
+  .sidebar .ch{padding:5px 16px;display:flex;align-items:center;gap:8px;cursor:default;}
+  .sidebar .ch.active{background:var(--slack-side-hover);color:#fff;font-weight:700;}
+  .sidebar .ch .h{opacity:.6;}
+  .sidebar .ch .dot{width:8px;height:8px;border-radius:50%;background:var(--green);}
+  .sidebar .ch .un{margin-left:auto;background:#e01e5a;color:#fff;font-size:10px;font-weight:800;border-radius:999px;padding:0 6px;}
+
+  .main{flex:1;display:flex;flex-direction:column;min-width:0;}
+  .chan-head{padding:11px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px;flex-shrink:0;}
+  .chan-head .nm{font-weight:800;color:var(--ink);font-size:15px;display:flex;align-items:center;gap:6px;}
+  .chan-head .bot-badge{background:var(--qlgrad);color:#fff;font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:4px;letter-spacing:.4px;}
+  .chan-head .topic{font-size:12px;color:var(--muted);margin-left:4px;}
+  .chan-head .phase{margin-left:auto;font-size:11px;font-weight:800;color:#fff;padding:4px 11px;border-radius:999px;background:var(--blue);transition:.4s;}
+
+  .msgs{flex:1;overflow-y:auto;padding:14px 18px 8px;scroll-behavior:smooth;background:#fff;}
+  .m{display:flex;gap:10px;padding:8px 0;animation:pop .3s ease both;}
+  @keyframes pop{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  .m .av{width:36px;height:36px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#fff;}
+  .m.bot .av{background:var(--qlgrad);}
+  .m.user .av{background:#1264a3;}
+  .m .body{min-width:0;flex:1;}
+  .m .meta{display:flex;align-items:center;gap:7px;margin-bottom:2px;}
+  .m .meta .who{font-weight:800;color:var(--ink);font-size:13.5px;}
+  .m .meta .tag{font-size:9px;font-weight:800;background:#dcd0de;color:#611f69;padding:1px 5px;border-radius:3px;letter-spacing:.3px;}
+  .m .meta .tag.app{background:var(--qlgrad);color:#fff;}
+  .m .meta .ts{font-size:11px;color:var(--muted);}
+  .m .txt{font-size:14px;color:var(--ink);line-height:1.46;}
+  .m .txt b{font-weight:700;}
+  .m .txt .mention{color:var(--blue);background:#e8f0fe;padding:0 3px;border-radius:3px;font-weight:600;}
+
+  /* Slack "block kit" cards */
+  .block{border:1px solid var(--border);border-left:4px solid var(--ql);border-radius:8px;margin-top:8px;overflow:hidden;background:#fff;}
+  .block .bh{padding:10px 13px 4px;font-weight:800;color:var(--ink);font-size:13.5px;display:flex;align-items:center;gap:7px;}
+  .block .bsub{padding:0 13px 8px;font-size:12px;color:var(--muted);}
+  .block .bbody{padding:0 13px 11px;}
+  .milestone{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:#f8f8f8;margin:5px 0;font-size:13px;transition:.35s;}
+  .milestone .mk{width:44px;flex-shrink:0;text-align:center;font-weight:800;font-size:12px;color:#fff;border-radius:6px;padding:3px 0;}
+  .mk.d30{background:var(--blue);} .mk.d60{background:var(--ql2);} .mk.d90{background:var(--green);}
+  .milestone .mt{color:var(--ink);}
+  .milestone .mt b{display:block;font-size:13.5px;}
+  .milestone .mt span{font-size:11.5px;color:var(--muted);}
+  .milestone .stat{margin-left:auto;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;}
+  .stat.done{background:#e4f6ee;color:#1a7f57;} .stat.now{background:#fff3d6;color:#a86800;} .stat.next{background:#eef1f4;color:#616061;}
+  .milestone.active{background:#fff8ec;box-shadow:0 0 0 2px #ecb22e inset;}
+
+  .tasklist{margin-top:6px;}
+  .tk{display:flex;align-items:center;gap:9px;padding:7px 9px;font-size:13px;border-radius:7px;transition:.3s;color:var(--ink-soft);}
+  .tk .cb{width:18px;height:18px;border-radius:5px;border:2px solid #c8c8c8;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;transition:.3s;}
+  .tk.done{color:var(--muted);} .tk.done .cb{background:var(--green);border-color:var(--green);} .tk.done .lbl{text-decoration:line-through;}
+  .tk .badge{margin-left:auto;font-size:9.5px;font-weight:800;background:#fdecef;color:#c0143c;padding:2px 7px;border-radius:999px;}
+
+  .btns{display:flex;gap:8px;padding:2px 13px 12px;}
+  .btns button{border:1px solid var(--border);background:#fff;color:var(--ink);border-radius:6px;padding:8px 12px;font-size:12.5px;font-weight:700;cursor:default;transition:.3s;}
+  .btns button.primary{background:var(--green);border-color:var(--green);color:#fff;}
+  .btns button.primary.clicked{background:#0f7a52;}
+  .prog{height:8px;background:#eee;border-radius:999px;overflow:hidden;margin:8px 13px;}
+  .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1264a3,#2eb67d);transition:width 1s cubic-bezier(.4,0,.2,1);}
+
+  .typing{display:flex;gap:4px;padding:6px 0 6px 46px;}
+  .typing i{width:7px;height:7px;border-radius:50%;background:#b6a8b9;animation:blink 1.2s infinite;}
+  .typing i:nth-child(2){animation-delay:.2s;} .typing i:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{0%,60%,100%{opacity:.3;}30%{opacity:1;}}
+
+  .composer{border-top:1px solid var(--border);padding:10px 16px;flex-shrink:0;}
+  .composer .box{border:1px solid #b6b6b6;border-radius:9px;padding:9px 12px;font-size:13px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;}
+
+  /* side narration */
+  .side{width:320px;display:flex;flex-direction:column;gap:14px;}
+  .beat{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:15px 17px;backdrop-filter:blur(6px);}
+  .beat .k{font-size:10px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#c9a6d1;margin-bottom:7px;}
+  .beat .cap{font-size:14.5px;line-height:1.55;color:#eaf1fb;font-weight:500;min-height:96px;}
+  .beat .cap b{color:#fff;font-weight:800;}
+  .phases{display:flex;flex-direction:column;gap:9px;}
+  .pz{display:flex;gap:11px;align-items:flex-start;font-size:12px;color:#b9c6da;opacity:.4;transition:.4s;}
+  .pz.on{opacity:1;color:#eaf1fb;}
+  .pz .pi{width:40px;flex-shrink:0;text-align:center;font-weight:800;font-size:12px;color:#fff;border-radius:8px;padding:5px 0;background:rgba(255,255,255,.12);}
+  .pz.on.d30 .pi{background:var(--blue);} .pz.on.d60 .pi{background:var(--ql2);} .pz.on.d90 .pi{background:var(--green);}
+  .pz b{font-weight:800;color:#fff;display:block;font-size:12.5px;}
+
+  .footbar{flex-shrink:0;text-align:center;padding:9px;font-size:12px;color:#9fb0c9;background:rgba(0,0,0,.2);}
+  .footbar #stepText{color:#c9a6d1;font-weight:800;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="brand">
+      <div class="logo">⚡</div>
+      <div><h1>Quantum Leap — Slack Companion</h1><div class="sub">Guiding new Intuit joiners through their 30 · 60 · 90 day journey</div></div>
+    </div>
+    <div class="controls">
+      <span class="speed">Speed <input id="speed" type="range" min="0.35" max="1.6" step="0.05" value="0.7" style="width:88px"></span>
+      <button id="manualBtn" class="mode">🖐 Manual</button>
+      <button id="nextBtn" style="display:none;background:#2eb67d;">Next ›</button>
+      <button id="restartBtn">↺ Restart</button>
+      <button id="playBtn">⏸ Pause</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="slack">
+      <div class="sidebar">
+        <div class="ws">🏢 Intuit</div>
+        <div class="sec">Apps</div>
+        <div class="ch active"><span class="dot"></span> Quantum Leap <span class="un" id="unread">1</span></div>
+        <div class="sec">Channels</div>
+        <div class="ch"><span class="h">#</span> new-hires-2026</div>
+        <div class="ch"><span class="h">#</span> benefits-help</div>
+        <div class="ch"><span class="h">#</span> team-payroll</div>
+        <div class="sec">Direct messages</div>
+        <div class="ch">🟢 Onboarding Buddy</div>
+        <div class="ch">🟢 Your Manager</div>
+      </div>
+      <div class="main">
+        <div class="chan-head">
+          <span class="nm">⚡ Quantum Leap <span class="bot-badge">APP</span></span>
+          <span class="topic">Your onboarding companion</span>
+          <span class="phase" id="phasePill">Day 1</span>
+        </div>
+        <div class="msgs" id="msgs"></div>
+        <div class="composer"><div class="box"><span>Message Quantum Leap</span><span>➤</span></div></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="beat">
+        <div class="k" id="beatK">Overview</div>
+        <div class="cap" id="cap">Loading…</div>
+      </div>
+      <div class="phases">
+        <div class="pz d30" data-p="30"><div class="pi">0–30</div><div><b>Land &amp; connect</b>Setup, benefits, meet the team.</div></div>
+        <div class="pz d60" data-p="60"><div class="pi">31–60</div><div><b>Ramp &amp; contribute</b>First project, training, feedback loop.</div></div>
+        <div class="pz d90" data-p="90"><div class="pi">61–90</div><div><b>Own &amp; grow</b>Goals set, delivering independently.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footbar"><span id="stepText">Beat 1</span> · <span id="scenText">New hire · Day 1</span></div>
+</div>
+
+<script>
+const msgs=document.getElementById('msgs');
+const cap=document.getElementById('cap');
+const beatK=document.getElementById('beatK');
+const stepText=document.getElementById('stepText');
+const scenText=document.getElementById('scenText');
+const phasePill=document.getElementById('phasePill');
+let playing=true, speedMul=0.7, abort=false;
+let manual=false, nextResolve=null;
+
+function wait(ms){return new Promise(r=>setTimeout(r,ms/speedMul));}
+let beatArmed=false;
+function armBeat(){ if(manual) beatArmed=true; }
+function waitForNext(){
+  const nb=document.getElementById('nextBtn');
+  nb.style.display=''; nb.classList.add('glow');
+  return new Promise(r=>{ nextResolve=()=>{ nb.classList.remove('glow'); nextResolve=null; r(); }; });
+}
+async function gate(){
+  // manual beat gate: pause at the start of each beat until "Next" is clicked
+  if(beatArmed && manual && !abort){ beatArmed=false; await waitForNext(); }
+  while(!playing && !abort){ await new Promise(r=>setTimeout(r,100)); }
+}
+function el(html){const d=document.createElement('div'); d.innerHTML=html.trim(); return d.firstChild;}
+function scroll(){msgs.scrollTop=msgs.scrollHeight;}
+function setBeat(k,t,scen){beatK.textContent=k; cap.innerHTML=t; if(scen)scenText.textContent=scen;}
+function setStep(n){stepText.textContent='Beat '+n; armBeat();}
+function setPhase(txt,cls,pnum){phasePill.textContent=txt; phasePill.style.background=cls;
+  document.querySelectorAll('.pz').forEach(e=>e.classList.toggle('on', pnum && e.dataset.p===String(pnum)));}
+
+async function typing(ms=1100){await gate(); const t=el('<div class="typing"><i></i><i></i><i></i></div>'); msgs.appendChild(t); scroll(); await wait(ms); t.remove();}
+async function bot(html,dwell=1400){await gate();
+  msgs.appendChild(el(`<div class="m bot"><div class="av">⚡</div><div class="body"><div class="meta"><span class="who">Quantum Leap</span><span class="tag app">APP</span><span class="ts">now</span></div><div class="txt">${html}</div></div></div>`));
+  scroll(); await wait(dwell);}
+async function user(html,dwell=1200){await gate();
+  msgs.appendChild(el(`<div class="m user"><div class="av">PS</div><div class="body"><div class="meta"><span class="who">Priya Sharma</span><span class="ts">now</span></div><div class="txt">${html}</div></div></div>`));
+  scroll(); await wait(dwell);}
+function attach(html){msgs.appendChild(el(html)); scroll();}
+
+async function run(){
+  msgs.innerHTML='';
+  /* B1 — proactive welcome (Day 1) */
+  setStep(1); setPhase('Day 1','#1264a3',30);
+  setBeat('Proactive activation',
+    'When Priya joins Intuit, Quantum Leap <b>activates automatically</b> as a Slack bot — no app to find, no ticket to file. It greets her and lays out the <b>30-60-90 day journey</b>.',
+    'New hire · Day 1');
+  await wait(900);
+  await bot('👋 Welcome to Intuit, <b>Priya</b>! I\'m <b>Quantum Leap</b> — your personal onboarding companion. I\'ll guide you through your first 90 days, one step at a time. 🎉',1700);
+  await bot('Here\'s your journey ahead — I\'ll check in and surface the right thing at the right time:',600);
+  attach(`
+    <div class="m bot"><div class="av">⚡</div><div class="body"><div class="block">
+      <div class="bh">🗺️ Your 30 · 60 · 90 day journey</div>
+      <div class="bsub">Auto-generated for your role &amp; location — California</div>
+      <div class="bbody">
+        <div class="milestone" id="ms30"><div class="mk d30">0–30</div><div class="mt"><b>Land &amp; connect</b><span>Setup · benefits · meet your team</span></div><div class="stat now">In progress</div></div>
+        <div class="milestone" id="ms60"><div class="mk d60">31–60</div><div class="mt"><b>Ramp &amp; contribute</b><span>First project · training · feedback</span></div><div class="stat next">Upcoming</div></div>
+        <div class="milestone" id="ms90"><div class="mk d90">61–90</div><div class="mt"><b>Own &amp; grow</b><span>Goals set · delivering independently</span></div><div class="stat next">Upcoming</div></div>
+      </div>
+    </div></div></div>`);
+  await wait(2600);
+
+  /* B2 — what next → journey engine summary */
+  await user('Thank you! This is exciting 😄 What should I do first?',1400);
+  setStep(2); setBeat('The journey engine',
+    'Quantum Leap knows <b>what she\'s done and what\'s left</b>, and <b>highlights what matters most</b> — Benefits enrollment closes in 30 days.',
+    'Days 0–30 · Land &amp; connect');
+  await typing(1200);
+  await bot('Great start, Priya! You\'re <b>2 of 5</b> done in your first 30 days. Here\'s what\'s left — one is time-sensitive ⏰:',600);
+  attach(`
+    <div class="m bot"><div class="av">⚡</div><div class="body"><div class="block">
+      <div class="bh">📋 Days 0–30 · Land &amp; connect</div>
+      <div class="prog"><i id="p30"></i></div>
+      <div class="bbody"><div class="tasklist">
+        <div class="tk done"><span class="cb">✓</span><span class="lbl">Sign onboarding documents</span></div>
+        <div class="tk done"><span class="cb">✓</span><span class="lbl">Set up laptop &amp; accounts</span></div>
+        <div class="tk" id="tkBen"><span class="cb"></span><span class="lbl">Enroll in benefits</span><span class="badge">⏰ 30-day deadline</span></div>
+        <div class="tk"><span class="cb"></span><span class="lbl">Complete compliance training</span></div>
+        <div class="tk"><span class="cb"></span><span class="lbl">Meet your onboarding buddy</span></div>
+      </div></div>
+    </div></div></div>`);
+  await wait(300); document.getElementById('p30').style.width='40%';
+  await wait(2600);
+
+  /* B3 — grounded + personalized + done-for-you */
+  await user('How do I enroll in benefits?',1300);
+  setStep(3); setBeat('Grounded, personalized, done-for-you',
+    'It recognizes HR content, answers from <b>validated sources</b>, personalizes for <b>California</b>, and lets her <b>complete the task right in Slack</b> — no ticket, no docs.',
+    'Days 0–30 · Benefits');
+  await typing(1300);
+  await bot('Since you\'re based in <b>California</b>, here are your options 👇 I can enroll you right here when you\'re ready.',700);
+  attach(`
+    <div class="m bot"><div class="av">⚡</div><div class="body"><div class="block">
+      <div class="bh">📚 Benefits enrollment · 📍 California</div>
+      <div class="bsub">✔ Grounded in validated Intuit HR content</div>
+      <div class="bbody" style="font-size:13px;color:var(--ink-soft);line-height:1.5">
+        1️⃣ Review CA medical, dental &amp; vision plans<br>
+        2️⃣ Add dependents (if any)<br>
+        3️⃣ Confirm before your 30-day window closes
+      </div>
+      <div class="btns"><button class="primary" id="dfy">✅ Enroll me now</button><button>Compare plans</button></div>
+    </div></div></div>`);
+  await wait(2200);
+
+  /* done-for-you inline complete */
+  const dfy=document.getElementById('dfy');
+  dfy.classList.add('clicked'); dfy.textContent='Enrolling…'; await wait(1100);
+  dfy.textContent='✔ Enrolled';
+  const tk=document.getElementById('tkBen'); tk.classList.add('done'); tk.querySelector('.cb').textContent='✓'; tk.querySelector('.badge')?.remove();
+  document.getElementById('p30').style.width='60%';
+  await bot('🎉 Done! Your <b>California benefits</b> are enrolled and your journey is updated. That\'s your time-sensitive item handled — nicely done!',2400);
+
+  /* B4 — day 30 → transition to 60 */
+  setStep(4); setPhase('Day 30 ✓','#611f69',60);
+  document.getElementById('ms30').querySelector('.stat').className='stat done'; document.getElementById('ms30').querySelector('.stat').textContent='Complete';
+  document.getElementById('ms60').querySelector('.stat').className='stat now'; document.getElementById('ms60').querySelector('.stat').textContent='In progress';
+  document.getElementById('ms60').classList.add('active');
+  setBeat('It adapts as the journey evolves',
+    'At <b>Day 30</b>, Quantum Leap moves Priya into the next phase — <b>ramp &amp; contribute</b> — proactively, without her having to ask.',
+    'Days 31–60 · Ramp &amp; contribute');
+  await typing(1100);
+  await bot('🚀 You\'ve completed your first 30 days, Priya — welcome to the <b>Ramp &amp; Contribute</b> phase! Next up: your first project, role training, and a 30-day check-in with your manager. I\'ll line these up for you.',2600);
+
+  /* B5 — day 60 → 90 */
+  setStep(5); setPhase('Day 60 ✓','#611f69',90);
+  document.getElementById('ms60').classList.remove('active');
+  document.getElementById('ms60').querySelector('.stat').className='stat done'; document.getElementById('ms60').querySelector('.stat').textContent='Complete';
+  document.getElementById('ms90').querySelector('.stat').className='stat now'; document.getElementById('ms90').querySelector('.stat').textContent='In progress';
+  document.getElementById('ms90').classList.add('active');
+  setBeat('60 → 90: own &amp; grow',
+    'Every check-in, reminder, and hand-off happens <b>in Slack</b>, in plain language. By Day 90 Priya is set up to <b>own her goals and deliver independently</b>.',
+    'Days 61–90 · Own &amp; grow');
+  await typing(1100);
+  await bot('📈 Two months in and going strong! Time to set your <b>90-day goals</b> with your manager and take full ownership of your first initiative. I\'ll draft your goal template and remind your manager to review it. 💪',2600);
+
+  /* B6 — day 90 complete */
+  setStep(6); setPhase('Day 90 🎯','#2eb67d',null);
+  document.getElementById('ms90').classList.remove('active');
+  document.getElementById('ms90').querySelector('.stat').className='stat done'; document.getElementById('ms90').querySelector('.stat').textContent='Complete';
+  document.querySelectorAll('.pz').forEach(e=>e.classList.add('on'));
+  setBeat('One connected journey',
+    'No scattered docs. No blind tickets. No chasing colleagues on Slack. Just <b>one intelligent companion</b> that guided Priya from Day 1 to a confident Day 90.',
+    'Journey complete');
+  await typing(1100);
+  await bot('🎉 <b>Congratulations, Priya — you\'ve completed your first 90 days at Intuit!</b> You\'re landed, ramped, and owning your work. I\'ll stick around for whatever moment matters next. 🌟',3000);
+  await bot('<i>One small step for AI, one quantum leap for employee experience.</i> ⚡',3600);
+  await wait(600);
+}
+
+async function loop(){ while(!abort){ try{ await run(); } catch(e){ console.error(e); cap.innerHTML='⚠️ '+e.message; await wait(1000);} } }
+document.getElementById('playBtn').onclick=e=>{playing=!playing; e.target.textContent=playing?'⏸ Pause':'▶ Play';};
+document.getElementById('speed').oninput=e=>{speedMul=parseFloat(e.target.value);};
+document.getElementById('restartBtn').onclick=()=>location.reload();
+const nextBtn=document.getElementById('nextBtn');
+const manualBtn=document.getElementById('manualBtn');
+manualBtn.onclick=()=>{
+  manual=!manual;
+  manualBtn.classList.toggle('active',manual);
+  manualBtn.textContent=manual?'▶ Auto play':'🖐 Manual';
+  document.getElementById('playBtn').style.display=manual?'none':'';
+  if(manual){ speedMul=1; }               // manual = full-speed within a beat, you gate between beats
+  else { nextBtn.style.display='none'; if(nextResolve)nextResolve(); }
+};
+nextBtn.onclick=()=>{ if(nextResolve){ nextBtn.style.display='none'; nextResolve(); } };
+document.addEventListener('keydown',e=>{ if((e.key==='ArrowRight'||e.key===' ')&&manual&&nextResolve){ e.preventDefault(); nextBtn.click(); } });
+loop();
+</script>
+</body>
+</html>

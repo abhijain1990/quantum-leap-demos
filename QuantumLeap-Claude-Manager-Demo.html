@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Quantum Leap — on Claude · Manager Persona</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{
+    --claude:#d97757; --claude-dark:#b5533a; --claude-grad:linear-gradient(135deg,#d97757,#c15f3c);
+    --ql:#611f69; --ql2:#8b3f96; --qlgrad:linear-gradient(135deg,#611f69,#8b3f96);
+    --paper:#f4f1ea; --paper2:#efeae0;
+    --ink:#2a2621; --ink-soft:#54504a; --muted:#8c877e; --border:#e5e0d6;
+    --green:#2eb67d; --blue:#1264a3; --amber:#d98a1f; --red:#d0432f;
+    --bg:#0e1522;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:#fff;min-height:100vh;overflow:hidden;}
+  .wrap{position:fixed;inset:0;display:flex;flex-direction:column;}
+  .head{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;flex-shrink:0;}
+  .head .brand{display:flex;align-items:center;gap:11px;}
+  .head .logo{width:34px;height:34px;border-radius:9px;background:var(--claude-grad);display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .head h1{font-size:16px;font-weight:800;} .head .sub{font-size:11px;color:#9fb0c9;font-weight:600;}
+  .head .controls{display:flex;align-items:center;gap:9px;}
+  .head button{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2);padding:7px 14px;border-radius:8px;font-weight:700;font-size:12px;cursor:pointer;}
+  .head button:hover{background:rgba(255,255,255,.2);}
+  .head button.mode.active{background:#c15f3c;border-color:#c15f3c;}
+  .head button.glow{box-shadow:0 0 0 3px rgba(46,182,125,.4);animation:pulseG 1.1s infinite;}
+  @keyframes pulseG{0%,100%{box-shadow:0 0 0 3px rgba(46,182,125,.35);}50%{box-shadow:0 0 0 6px rgba(46,182,125,.15);}}
+  .head .speed{font-size:11px;color:#9fb0c9;font-weight:600;display:flex;align-items:center;gap:6px;}
+
+  .stage{flex:1;display:flex;align-items:center;justify-content:center;gap:24px;padding:0 24px 18px;}
+  .claudeui{width:min(880px,64vw);height:min(82vh,760px);background:var(--paper);border-radius:14px;overflow:hidden;display:flex;box-shadow:0 20px 60px rgba(0,0,0,.4);}
+  .csidebar{width:200px;background:var(--paper2);border-right:1px solid var(--border);flex-shrink:0;padding:14px 10px;display:flex;flex-direction:column;gap:4px;}
+  .csidebar .brandline{display:flex;align-items:center;gap:8px;padding:4px 8px 12px;font-weight:800;color:var(--ink);font-size:15px;}
+  .csidebar .brandline .st{width:22px;height:22px;border-radius:6px;background:var(--claude);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;}
+  .csidebar .newchat{background:var(--claude);color:#fff;border-radius:9px;padding:8px 11px;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:7px;margin-bottom:10px;}
+  .csidebar .lbl{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);padding:6px 8px 3px;}
+  .csidebar .rec{font-size:12.5px;color:var(--ink-soft);padding:7px 9px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .csidebar .rec.active{background:#e7ddd0;color:var(--ink);font-weight:700;}
+  .csidebar .conn{margin-top:auto;background:#fff;border:1px solid var(--border);border-radius:10px;padding:9px 10px;font-size:11px;color:var(--ink-soft);}
+  .csidebar .conn .t{font-weight:800;color:var(--ink);display:flex;align-items:center;gap:6px;font-size:11.5px;margin-bottom:4px;}
+  .csidebar .conn .mcp{display:flex;align-items:center;gap:6px;margin-top:3px;}
+  .csidebar .conn .mcp .d{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 5px var(--green);}
+
+  .cmain{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--paper);}
+  .ctop{padding:12px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px;flex-shrink:0;}
+  .ctop .model{font-weight:800;color:var(--ink);font-size:14px;display:flex;align-items:center;gap:7px;}
+  .ctop .model .chip{background:#e7ddd0;color:var(--ink-soft);font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;}
+  .ctop .phase{margin-left:auto;font-size:11px;font-weight:800;color:#fff;padding:4px 11px;border-radius:999px;background:var(--ql);transition:.4s;}
+
+  .cmsgs{flex:1;overflow-y:auto;padding:20px 26px 10px;scroll-behavior:smooth;}
+  .turn{max-width:760px;margin:0 auto 18px;animation:pop .3s ease both;}
+  @keyframes pop{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  .turn .role{display:flex;align-items:center;gap:9px;margin-bottom:6px;}
+  .turn .role .av{width:28px;height:28px;border-radius:7px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;}
+  .turn.user .role .av{background:#2e7d32;} .turn.ai .role .av{background:var(--claude-grad);}
+  .turn .role .nm{font-weight:800;color:var(--ink);font-size:13px;}
+  .turn .role .tag{font-size:9px;font-weight:800;background:#e7ddd0;color:var(--claude-dark);padding:1px 6px;border-radius:4px;letter-spacing:.3px;}
+  .turn .role .tag.mgr{background:#dbeddb;color:#2e7d32;}
+  .turn .content{font-size:14.5px;color:var(--ink);line-height:1.55;padding-left:37px;}
+  .turn .content b{font-weight:700;} .turn .content .mention{color:var(--ql2);background:#f1e6f3;padding:0 4px;border-radius:4px;font-weight:700;}
+
+  .toolcall{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);border-radius:9px;padding:7px 11px;font-size:12px;color:var(--ink-soft);margin:2px 0 8px;}
+  .toolcall .spin{width:13px;height:13px;border:2px solid #e0d8ca;border-top-color:var(--claude);border-radius:50%;animation:sp .7s linear infinite;}
+  .toolcall.done .spin{border:none;width:auto;height:auto;animation:none;} .toolcall.done .spin::after{content:"✓";color:var(--green);font-weight:800;}
+  @keyframes sp{to{transform:rotate(360deg);}}
+  .toolcall code{background:#f0ebe2;padding:1px 6px;border-radius:4px;font-family:"SF Mono",Menlo,monospace;font-size:11px;color:var(--claude-dark);}
+
+  .artifact{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#fff;margin-top:10px;box-shadow:0 3px 14px rgba(0,0,0,.05);}
+  .artifact .ah{background:var(--qlgrad);color:#fff;padding:9px 14px;font-weight:800;font-size:13px;display:flex;align-items:center;gap:8px;}
+  .artifact .ah .apill{margin-left:auto;font-size:9.5px;background:rgba(255,255,255,.25);padding:2px 8px;border-radius:999px;letter-spacing:.4px;}
+  .artifact .ab{padding:13px 15px;}
+
+  .kpis{display:flex;gap:8px;margin-bottom:8px;}
+  .kpi{flex:1;background:#faf7f1;border-radius:9px;padding:9px;text-align:center;}
+  .kpi .v{font-size:22px;font-weight:800;color:var(--blue);} .kpi .l{font-size:9px;color:var(--muted);font-weight:800;text-transform:uppercase;}
+
+  .emp{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;background:#faf7f1;margin:5px 0;transition:.35s;}
+  .emp .ea{width:32px;height:32px;border-radius:8px;background:var(--qlgrad);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;}
+  .emp .ei{flex:1;min-width:0;} .emp .en{font-weight:800;color:var(--ink);font-size:13px;} .emp .ep{font-size:11px;color:var(--muted);}
+  .emp .ebar{height:6px;background:#ece7dd;border-radius:999px;overflow:hidden;margin-top:4px;}
+  .emp .ebar i{display:block;height:100%;background:linear-gradient(90deg,#1264a3,#2eb67d);border-radius:999px;transition:width .9s;}
+  .emp .es{font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;flex-shrink:0;}
+  .es.ok{background:#e4f6ee;color:#1a7f57;} .es.warn{background:#fbeecd;color:#a56a12;} .es.risk{background:#fbe4de;color:var(--red);}
+  .emp.focus{background:#fdf4e6;box-shadow:0 0 0 2px var(--amber) inset;}
+
+  .tasklist{margin-top:4px;}
+  .tk{display:flex;align-items:center;gap:9px;padding:8px 9px;font-size:13px;border-radius:8px;transition:.3s;color:var(--ink-soft);background:#faf7f1;margin:4px 0;}
+  .tk .cb{width:18px;height:18px;border-radius:5px;border:2px solid #cbc4b6;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;transition:.3s;}
+  .tk.done{color:var(--muted);} .tk.done .cb{background:var(--green);border-color:var(--green);} .tk.done .lbl b{text-decoration:line-through;}
+  .tk .lbl b{color:var(--ink);font-weight:700;display:block;} .tk .lbl span{font-size:11px;color:var(--muted);}
+  .tk .for{font-size:9.5px;font-weight:800;background:#efece5;color:#736e66;padding:2px 7px;border-radius:999px;margin-left:auto;flex-shrink:0;}
+  .tk .btn{margin-left:auto;flex-shrink:0;border:none;border-radius:7px;padding:6px 11px;font-size:11.5px;font-weight:800;background:var(--green);color:#fff;cursor:default;transition:.3s;}
+  .tk .btn.clicked{background:#0f7a52;} .tk .btn.sec{background:#efece5;color:var(--ink-soft);}
+
+  .typing{padding:2px 0 2px 37px;display:flex;gap:4px;}
+  .typing i{width:7px;height:7px;border-radius:50%;background:#c9a98f;animation:blink 1.2s infinite;}
+  .typing i:nth-child(2){animation-delay:.2s;} .typing i:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{0%,60%,100%{opacity:.3;}30%{opacity:1;}}
+
+  .ccomposer{border-top:1px solid var(--border);padding:12px 20px;flex-shrink:0;position:relative;}
+  .ccomposer .box{max-width:760px;margin:0 auto;background:#fff;border:1px solid #d8d1c4;border-radius:13px;padding:11px 14px;font-size:13.5px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,.04);min-height:40px;}
+  .ccomposer .box .typed{color:var(--ink);} .ccomposer .box .typed .mention{color:var(--ql2);background:#f1e6f3;padding:0 4px;border-radius:4px;font-weight:700;}
+  .ccomposer .cursor{display:inline-block;width:1.5px;height:15px;background:var(--ink);animation:cur .8s step-end infinite;vertical-align:middle;margin-left:1px;}
+  @keyframes cur{50%{opacity:0;}}
+  .ccomposer .send{width:28px;height:28px;border-radius:8px;background:var(--claude);color:#fff;display:flex;align-items:center;justify-content:center;}
+  .ac{position:absolute;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);width:250px;overflow:hidden;z-index:20;bottom:58px;left:50%;transform:translateX(-330px);}
+  .ac .ai{padding:8px 11px;display:flex;align-items:center;gap:8px;font-size:13px;}
+  .ac .ai.sel{background:#f0e6f2;}
+  .ac .ai .aa{width:22px;height:22px;border-radius:6px;background:var(--qlgrad);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;}
+  .ac .ai b{color:var(--ink);} .ac .ai span{font-size:11px;color:var(--muted);margin-left:auto;}
+
+  .side{width:320px;display:flex;flex-direction:column;gap:14px;}
+  .beat{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:15px 17px;backdrop-filter:blur(6px);}
+  .beat .k{font-size:10px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#e6a889;margin-bottom:7px;}
+  .beat .cap{font-size:14.5px;line-height:1.55;color:#eaf1fb;font-weight:500;min-height:96px;}
+  .beat .cap b{color:#fff;font-weight:800;}
+  .featurelist{display:flex;flex-direction:column;gap:9px;}
+  .feat{display:flex;gap:10px;align-items:flex-start;font-size:12px;color:#b9c6da;opacity:.4;transition:.4s;}
+  .feat.on{opacity:1;color:#eaf1fb;}
+  .feat .fi{width:24px;height:24px;border-radius:7px;background:rgba(217,119,87,.25);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+  .feat.on .fi{background:var(--claude-grad);}
+  .feat b{font-weight:800;color:#fff;display:block;font-size:12.5px;}
+
+  .footbar{flex-shrink:0;text-align:center;padding:9px;font-size:12px;color:#9fb0c9;background:rgba(0,0,0,.2);}
+  .footbar #stepText{color:#e6a889;font-weight:800;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="brand">
+      <div class="logo">✳️</div>
+      <div><h1>Quantum Leap — Manager on Claude</h1><div class="sub">Integrated team journey · check hires &amp; complete your tasks</div></div>
+    </div>
+    <div class="controls">
+      <span class="speed">Speed <input id="speed" type="range" min="0.35" max="1.6" step="0.05" value="0.7" style="width:88px"></span>
+      <button id="manualBtn" class="mode">🖐 Manual</button>
+      <button id="nextBtn" style="display:none;background:#2eb67d;">Next ›</button>
+      <button id="restartBtn">↺ Restart</button>
+      <button id="playBtn">⏸ Pause</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="claudeui">
+      <div class="csidebar">
+        <div class="brandline"><span class="st">✳️</span> Claude</div>
+        <div class="newchat">✎ New chat</div>
+        <div class="lbl">Recents</div>
+        <div class="rec active">My team onboarding</div>
+        <div class="rec">Approvals &amp; tasks</div>
+        <div class="rec">1:1 prep notes</div>
+        <div class="conn">
+          <div class="t">🔌 Connectors</div>
+          <div class="mcp"><span class="d"></span> Quantum Leap MCP</div>
+          <div class="mcp"><span class="d"></span> Journey Engine</div>
+        </div>
+      </div>
+      <div class="cmain">
+        <div class="ctop"><span class="model">✳️ Claude <span class="chip">Quantum Leap connected</span></span><span class="phase" id="phasePill">Manager view</span></div>
+        <div class="cmsgs" id="msgs"></div>
+        <div class="ccomposer">
+          <div class="ac" id="ac" style="display:none;">
+            <div class="ai sel"><span class="aa">⚡</span><b>@NewHire</b><span>Quantum Leap</span></div>
+            <div class="ai"><span class="aa" style="background:#2e7d32">PS</span><b>@Priya</b><span>New hire</span></div>
+            <div class="ai"><span class="aa" style="background:#1264a3">AK</span><b>@Alex</b><span>New hire</span></div>
+          </div>
+          <div class="box"><span class="typed" id="typed"><span style="color:var(--muted)">Reply to Claude…</span></span><span class="send">➤</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="beat"><div class="k" id="beatK">Manager persona</div><div class="cap" id="cap">Loading…</div></div>
+      <div class="featurelist">
+        <div class="feat" data-f="trigger"><div class="fi">⌨️</div><div><b>@NewHire trigger</b>Typing @NewHire starts the manager persona.</div></div>
+        <div class="feat" data-f="dash"><div class="fi">📊</div><div><b>Team dashboard</b>All hires onboarding, one integrated view.</div></div>
+        <div class="feat" data-f="focus"><div class="fi">🎯</div><div><b>Focus on what matters</b>Surfaces the hires &amp; items needing you now.</div></div>
+        <div class="feat" data-f="tasks"><div class="fi">✅</div><div><b>Your manager tasks</b>Approvals &amp; steps you own — completed inline.</div></div>
+        <div class="feat" data-f="integrated"><div class="fi">🔗</div><div><b>Integrated journey</b>Your action unblocks the hire in real time.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footbar"><span id="stepText">Beat 1</span> · <span id="scenText">Manager · on Claude</span></div>
+</div>
+
+<script>
+const msgs=document.getElementById('msgs');
+const cap=document.getElementById('cap'), beatK=document.getElementById('beatK');
+const stepText=document.getElementById('stepText'), scenText=document.getElementById('scenText');
+const typed=document.getElementById('typed'), ac=document.getElementById('ac');
+let playing=true, speedMul=0.7, abort=false;
+let manual=false, nextResolve=null;
+
+function wait(ms){return new Promise(r=>setTimeout(r,ms/speedMul));}
+let beatArmed=false;
+function armBeat(){ if(manual) beatArmed=true; }
+function waitForNext(){
+  const nb=document.getElementById('nextBtn');
+  nb.style.display=''; nb.classList.add('glow');
+  return new Promise(r=>{ nextResolve=()=>{ nb.classList.remove('glow'); nextResolve=null; r(); }; });
+}
+async function gate(){
+  if(beatArmed && manual && !abort){ beatArmed=false; await waitForNext(); }
+  while(!playing && !abort){ await new Promise(r=>setTimeout(r,100)); }
+}
+function el(html){const d=document.createElement('div'); d.innerHTML=html.trim(); return d.firstChild;}
+function scroll(){msgs.scrollTop=msgs.scrollHeight;}
+function setBeat(k,t,scen){beatK.textContent=k; cap.innerHTML=t; if(scen)scenText.textContent=scen;}
+function setStep(n){stepText.textContent='Beat '+n; armBeat();}
+function feat(f){document.querySelectorAll('.feat').forEach(e=>e.classList.toggle('on', e.dataset.f===f));}
+
+async function typing(ms=1100){await gate(); const t=el('<div class="typing"><i></i><i></i><i></i></div>'); msgs.appendChild(t); scroll(); await wait(ms); t.remove();}
+async function mgr(html,dwell=1200){await gate();
+  msgs.appendChild(el(`<div class="turn user"><div class="role"><span class="av">DR</span><span class="nm">David Rao</span><span class="tag mgr">MANAGER</span></div><div class="content">${html}</div></div>`));
+  scroll(); await wait(dwell);}
+async function claude(opts){
+  await gate();
+  const turn=el(`<div class="turn ai"><div class="role"><span class="av">✳️</span><span class="nm">Claude</span><span class="tag">QUANTUM LEAP</span></div><div class="content"></div></div>`);
+  msgs.appendChild(turn); scroll();
+  const content=turn.querySelector('.content');
+  if(opts.tool){
+    const tc=el(`<div class="toolcall"><span class="spin"></span> Calling Quantum Leap · <code>${opts.tool}</code></div>`);
+    content.appendChild(tc); scroll(); await wait(1300); tc.classList.add('done'); await wait(400);
+  }
+  content.appendChild(el(`<div>${opts.text}</div>`)); scroll();
+  if(opts.artifact){ content.appendChild(el(opts.artifact)); scroll(); }
+  await wait(opts.dwell||1600);
+  return turn;
+}
+
+async function typeMention(){
+  await gate();
+  const full='@NewHire';
+  for(let i=1;i<=full.length;i++){
+    typed.innerHTML=full.slice(0,i)+'<span class="cursor"></span>';
+    if(i===1) ac.style.display='block';
+    await wait(90);
+  }
+  await wait(700); ac.style.display='none';
+  typed.innerHTML='<span class="mention">@NewHire</span> how are my new hires doing?<span class="cursor"></span>';
+  await wait(900);
+  typed.innerHTML='<span style="color:var(--muted)">Reply to Claude…</span>';
+}
+
+async function run(){
+  msgs.innerHTML=''; feat('');
+  /* B1 — trigger */
+  setStep(1); feat('trigger');
+  setBeat('The @NewHire trigger',
+    'On Claude, the manager types <b>@NewHire</b> to invoke Quantum Leap. It launches the <b>manager persona</b> — onboarding is <b>one integrated journey</b> across the hire <em>and</em> the manager.',
+    'Manager · on Claude');
+  await wait(700);
+  await typeMention();
+  await mgr('<span class="mention">@NewHire</span> how are my new hires doing?',1200);
+
+  /* B2 — team dashboard */
+  setStep(2); feat('dash');
+  setBeat('Integrated team dashboard',
+    'Claude calls Quantum Leap, which sees <b>every hire reporting to David</b> as one journey and returns a <b>summary dashboard</b> — with how many items need <em>him</em>.',
+    'Manager · Team view');
+  await claude({
+    tool:'team_onboarding_summary(manager="David Rao")',
+    text:'You have <b>3 new hires</b> onboarding, David. Here\'s the picture — <b>2 items</b> need you this week ⏰:',
+    artifact:`
+      <div class="artifact"><div class="ah">📊 Your team\'s onboarding <span class="apill">ARTIFACT</span></div>
+      <div class="ab">
+        <div class="kpis">
+          <div class="kpi"><div class="v">3</div><div class="l">Onboarding</div></div>
+          <div class="kpi"><div class="v" style="color:var(--amber)">2</div><div class="l">Need you</div></div>
+          <div class="kpi"><div class="v" style="color:var(--green)">64%</div><div class="l">Avg progress</div></div>
+        </div>
+        <div class="emp"><div class="ea">PS</div><div class="ei"><div class="en">Priya Sharma · Day 68</div><div class="ep">Own &amp; grow phase</div><div class="ebar"><i style="width:90%"></i></div></div><div class="es ok">On track</div></div>
+        <div class="emp focus" id="eAlex"><div class="ea">AK</div><div class="ei"><div class="en">Alex Kim · Day 12</div><div class="ep">Land &amp; connect · blocked</div><div class="ebar"><i style="width:35%" id="alexBar"></i></div></div><div class="es warn" id="alexStat">Needs you</div></div>
+        <div class="emp"><div class="ea">RM</div><div class="ei"><div class="en">Ravi Menon · Day 22</div><div class="ep">Land &amp; connect</div><div class="ebar"><i style="width:50%"></i></div></div><div class="es risk">Intro overdue</div></div>
+      </div></div>`,
+    dwell:2900});
+
+  /* B3 — focus on Alex */
+  setStep(3); feat('focus');
+  setBeat('Focus on what matters',
+    'With many hires, David just asks. Quantum Leap surfaces <b>exactly what\'s blocking Alex</b> — and that only David can clear it.',
+    'Manager · Alex Kim');
+  await mgr('What\'s blocking Alex?',1300);
+  await claude({
+    tool:'hire_journey_detail(name="Alex Kim")',
+    text:'Alex is <b>35% through his first 30 days</b> and stuck on one item — it\'s waiting on <b>your approval</b>:',
+    artifact:`
+      <div class="artifact"><div class="ah">🧭 Alex Kim · Days 0–30</div>
+      <div class="ab"><div class="tasklist">
+        <div class="tk done"><span class="cb">✓</span><span class="lbl"><b>Accounts &amp; laptop setup</b></span></div>
+        <div class="tk"><span class="cb"></span><span class="lbl"><b>Equipment request — awaiting manager approval</b><span>Standing desk + monitor · submitted Day 10</span></span><span class="for">Your task</span></div>
+        <div class="tk"><span class="cb"></span><span class="lbl"><b>Complete compliance training</b><span>Unlocks after equipment</span></span></div>
+      </div></div></div>`,
+    dwell:2800});
+
+  /* B4 — manager task list */
+  setStep(4); feat('tasks');
+  setBeat('Your manager tasks',
+    'Quantum Leap also tracks <b>David\'s own tasks</b> across all hires, and lets him <b>complete them inline</b> — right in the Claude chat.',
+    'Manager · My tasks');
+  await mgr('Show me everything I need to do.',1300);
+  await claude({
+    tool:'manager_tasks_list(manager="David Rao")',
+    text:'Here are <b>your open manager tasks</b> across the team. Approve and I\'ll handle the downstream steps automatically.',
+    artifact:`
+      <div class="artifact"><div class="ah">✅ Your manager tasks <span class="apill">2 OPEN</span></div>
+      <div class="ab"><div class="tasklist">
+        <div class="tk" id="tApprove"><span class="cb"></span><span class="lbl"><b>Approve Alex\'s equipment request</b><span>For Alex Kim · blocking his onboarding</span></span><button class="btn" id="approveBtn">Approve</button></div>
+        <div class="tk"><span class="cb"></span><span class="lbl"><b>Schedule Ravi\'s intro meeting</b><span>For Ravi Menon · overdue</span></span><button class="btn sec">Schedule</button></div>
+        <div class="tk done"><span class="cb">✓</span><span class="lbl"><b>Review Priya\'s 90-day goals</b><span>Completed yesterday</span></span></div>
+      </div></div></div>`,
+    dwell:2400});
+
+  /* B5 — complete → integrated unblock */
+  setStep(5); feat('integrated');
+  setBeat('One integrated journey',
+    'David approves. Because it\'s <b>one integrated journey</b>, Alex is <b>unblocked instantly</b> — his progress jumps and his next task opens. No hand-offs, no tickets.',
+    'Manager · Action');
+  const btn=document.getElementById('approveBtn');
+  btn.classList.add('clicked'); btn.textContent='Approving…'; await wait(1100); btn.textContent='✓ Approved';
+  document.getElementById('tApprove').classList.add('done'); document.getElementById('tApprove').querySelector('.cb').textContent='✓';
+  document.getElementById('alexBar').style.width='55%';
+  const as=document.getElementById('alexStat'); as.className='es ok'; as.textContent='On track';
+  document.getElementById('eAlex').classList.remove('focus');
+  await claude({tool:'approve_and_advance(hire="Alex Kim")',text:'✅ Approved! I\'ve notified Alex, ordered his equipment, and <b>unblocked his onboarding</b> — his compliance training just opened. Alex is now <b>on track</b>. 🎉',dwell:2600});
+  await claude({text:'Your <b>“needs you”</b> count is down to <b>1</b> (Ravi\'s intro meeting). Want me to find a slot on your calendar and send the invite?',dwell:2600});
+
+  /* B6 — close */
+  setStep(6); document.querySelectorAll('.feat').forEach(e=>e.classList.add('on'));
+  setBeat('Employee + manager, together',
+    'When a hire onboards, the manager\'s tasks are part of the <b>same journey</b>. Quantum Leap keeps both moving — for one hire or many, on Slack or on Claude.',
+    'Integrated journey');
+  await typing(1000);
+  await claude({text:'<i>One small step for AI, one quantum leap for employee experience.</i> ⚡',dwell:3600});
+  await wait(600);
+}
+
+async function loop(){ while(!abort){ try{ await run(); } catch(e){ console.error(e); cap.innerHTML='⚠️ '+e.message; await wait(1000);} } }
+document.getElementById('playBtn').onclick=e=>{playing=!playing; e.target.textContent=playing?'⏸ Pause':'▶ Play';};
+document.getElementById('speed').oninput=e=>{speedMul=parseFloat(e.target.value);};
+document.getElementById('restartBtn').onclick=()=>location.reload();
+const nextBtn=document.getElementById('nextBtn');
+const manualBtn=document.getElementById('manualBtn');
+manualBtn.onclick=()=>{
+  manual=!manual;
+  manualBtn.classList.toggle('active',manual);
+  manualBtn.textContent=manual?'▶ Auto play':'🖐 Manual';
+  document.getElementById('playBtn').style.display=manual?'none':'';
+  if(manual){ speedMul=1; }
+  else { nextBtn.style.display='none'; if(nextResolve)nextResolve(); }
+};
+nextBtn.onclick=()=>{ if(nextResolve){ nextBtn.style.display='none'; nextResolve(); } };
+document.addEventListener('keydown',e=>{ if((e.key==='ArrowRight'||e.key===' ')&&manual&&nextResolve){ e.preventDefault(); nextBtn.click(); } });
+loop();
+</script>
+</body>
+</html>

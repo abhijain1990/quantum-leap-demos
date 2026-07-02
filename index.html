@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Quantum Leap — Demo Launcher</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{
+    --ql:#611f69; --ql2:#8b3f96; --qlgrad:linear-gradient(135deg,#611f69,#8b3f96);
+    --slack:#611f69; --claude:#d97757;
+    --ink:#f4f1ea; --muted:#9fb0c9; --border:rgba(255,255,255,.14);
+    --green:#2eb67d; --blue:#1264a3;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(1200px 700px at 50% -10%,#1b2740 0%,#0e1522 60%);color:var(--ink);min-height:100vh;padding:48px 24px 40px;}
+  .wrap{max-width:1080px;margin:0 auto;}
+  .hero{text-align:center;margin-bottom:40px;}
+  .hero .logo{width:64px;height:64px;border-radius:18px;background:var(--qlgrad);display:inline-flex;align-items:center;justify-content:center;font-size:34px;box-shadow:0 8px 26px rgba(109,40,217,.45);margin-bottom:16px;}
+  .hero h1{font-size:38px;font-weight:800;letter-spacing:-.02em;}
+  .hero .sub{font-size:16px;color:var(--muted);margin-top:8px;font-weight:500;}
+  .hero .tag{display:inline-block;margin-top:14px;font-size:12px;font-weight:700;color:#c9a6d1;background:rgba(139,63,150,.2);border:1px solid rgba(139,63,150,.4);padding:6px 14px;border-radius:999px;letter-spacing:.4px;}
+
+  .matrix{display:grid;grid-template-columns:120px 1fr 1fr;gap:16px;align-items:stretch;}
+  .mh{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);gap:8px;padding:8px;}
+  .mh .ic{font-size:20px;}
+  .rowlabel{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;}
+  .rowlabel .ric{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;}
+  .rowlabel.newhire .ric{background:rgba(18,100,163,.25);border:1px solid rgba(18,100,163,.5);}
+  .rowlabel.mgr .ric{background:rgba(46,125,50,.25);border:1px solid rgba(46,125,50,.5);}
+  .rowlabel .rt{font-size:13px;font-weight:800;}
+  .rowlabel .rs{font-size:10.5px;color:var(--muted);font-weight:600;}
+
+  .card{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:16px;padding:20px;text-decoration:none;color:inherit;
+    display:flex;flex-direction:column;gap:10px;transition:.2s;position:relative;overflow:hidden;cursor:pointer;}
+  .card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;}
+  .card.slack::before{background:var(--qlgrad);} .card.claude::before{background:linear-gradient(135deg,#d97757,#c15f3c);}
+  .card:hover{transform:translateY(-4px);background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.28);box-shadow:0 14px 40px rgba(0,0,0,.35);}
+  .card .badge{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;}
+  .card.slack .badge{background:var(--qlgrad);} .card.claude .badge{background:linear-gradient(135deg,#d97757,#c15f3c);}
+  .card h3{font-size:16px;font-weight:800;}
+  .card p{font-size:12.5px;color:var(--muted);line-height:1.5;flex:1;}
+  .card .go{font-size:12.5px;font-weight:800;color:#fff;display:flex;align-items:center;gap:6px;}
+  .card.slack .go{color:#d9a6df;} .card.claude .go{color:#f0b79b;}
+
+  .foot{text-align:center;margin-top:40px;color:var(--muted);font-size:12.5px;line-height:1.7;}
+  .foot .kbd{background:rgba(255,255,255,.1);border:1px solid var(--border);border-radius:5px;padding:1px 7px;font-size:11px;font-weight:700;color:var(--ink);}
+  @media(max-width:760px){.matrix{grid-template-columns:1fr;}.mh{display:none;}.rowlabel{flex-direction:row;justify-content:flex-start;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="logo">⚡</div>
+    <h1>Quantum Leap</h1>
+    <div class="sub">AI-first companion for the moments that matter · Live demos</div>
+    <div class="tag">30 · 60 · 90 DAY ONBOARDING JOURNEY</div>
+  </div>
+
+  <div class="matrix">
+    <!-- header row -->
+    <div></div>
+    <div class="mh"><span class="ic">💬</span> Slack</div>
+    <div class="mh"><span class="ic">✳️</span> Claude</div>
+
+    <!-- new hire row -->
+    <div class="rowlabel newhire">
+      <div class="ric">🧑‍💻</div>
+      <div class="rt">New Hire</div>
+      <div class="rs">Priya · Day 1→90</div>
+    </div>
+    <a class="card slack" href="QuantumLeap-Slack-Demo.html">
+      <div class="badge">💬</div>
+      <h3>New Hire · Slack</h3>
+      <p>Quantum Leap greets Priya as a Slack bot and guides her 30-60-90 journey — proactive welcome, benefits (personalized for CA), done-for-you task completion.</p>
+      <div class="go">Open demo →</div>
+    </a>
+    <a class="card claude" href="QuantumLeap-Claude-Demo.html">
+      <div class="badge">✳️</div>
+      <h3>New Hire · Claude</h3>
+      <p>The same journey inside Claude — Quantum Leap MCP connector, tool-call chips, and artifact cards for the journey map, benefits, and progress.</p>
+      <div class="go">Open demo →</div>
+    </a>
+
+    <!-- manager row -->
+    <div class="rowlabel mgr">
+      <div class="ric">🧑‍💼</div>
+      <div class="rt">Manager</div>
+      <div class="rs">David · 3 hires</div>
+    </div>
+    <a class="card slack" href="QuantumLeap-Slack-Manager-Demo.html">
+      <div class="badge">💬</div>
+      <h3>Manager · Slack</h3>
+      <p>Manager types <b style="color:#d9a6df">@NewHire</b> → team dashboard for all hires, focus on who's blocked, and completes his own tasks inline (approve → hire unblocked live).</p>
+      <div class="go">Open demo →</div>
+    </a>
+    <a class="card claude" href="QuantumLeap-Claude-Manager-Demo.html">
+      <div class="badge">✳️</div>
+      <h3>Manager · Claude</h3>
+      <p>Same integrated manager view on Claude — <b style="color:#f0b79b">@NewHire</b> trigger, team summary artifact, manager task list, and one-click approve that advances the hire.</p>
+      <div class="go">Open demo →</div>
+    </a>
+  </div>
+
+  <div class="foot">
+    Every demo auto-plays with <span class="kbd">Play/Pause</span>, <span class="kbd">Speed</span>, and <span class="kbd">Restart</span> controls.<br>
+    <i>One small step for AI, one quantum leap for employee experience.</i> ⚡
+  </div>
+</div>
+</body>
+</html>
